@@ -94,6 +94,23 @@ What every fold shares — engine or not — is the **dispatch contract** and th
 
 This is distinct from the *whole-program-as-a-library* embed (e.g. dash inside git) in [patches.md](patches.md#symbol-collisions-when-linking-a-whole-program-as-a-library) — there the goal is to hide every symbol but one; here every program keeps its own entry point and the programs are peers.
 
+## Hidden programs (`multicall.hiddenModules`)
+
+A program that upstream runs as a separate process, from another package, can ride inside the binary without becoming one of its programs:
+
+```nix
+multicall.hiddenModules = pkgs: [{
+  package = "coreutils";         # namespace of the entry symbol
+  build = prBuild pkgs;          # resolved in the engine scope, like `build`
+  programs = [{ name = "pr"; }]; # supportedTarget works as above
+  requires.cxx = false;          # optional, as `multicall.requires`
+}];
+```
+
+The fold links the module but gives it no dispatcher row, no man page and no announced name: `--unpin-program=pr` is refused and `unpin install` creates no `pr`. The package's own code calls it by its entry, `lib.multicallEntrySym { name = "coreutils"; program = "pr"; }`, in a forked child where upstream would exec — see diffutils' `pr-inprocess.patch` (`diff -l`) and nix-lib's `libarchive-folded-lrzip.patch` (tar and e2fsprogs: `--lrzip`, `.lrz` input). Engine targets only (Linux, macOS); a Windows build keeps whatever it did without one.
+
+The child must look like a fresh exec to the entry: caught signals back to `SIG_DFL`, `fflush(NULL)` before the fork, `exit` rather than `_exit` (the entry's stdio and `atexit` handlers flush its output), and the getopt state reset (`optreset = 1; optind = 1;`) — the parent already parsed its own argv, and a program that uses libc's getopt otherwise skips its options (`mke2fs -d x.tar.lrz` ran lrzip without `-d`).
+
 ## The applet table (`lib.multicallTable`)
 
 A bespoke `windowsBuild` folds a table only its own flake knows, and that table
