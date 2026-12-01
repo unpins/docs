@@ -234,6 +234,12 @@ nixpkgs' `fix-paths.patch` deliberately (it only rewrites `lsusb.py`, which we
 do not ship) but will silently eat any patch nixpkgs adds later. Filter the
 list instead of replacing it.
 
+**nixpkgs patch dropped on purpose** (filtered by name, asserted present):
+
+| Site | Patch | Why |
+|---|---|---|
+| `kmod/flake.nix` | `module-dir.patch` (+ `--with-modulesdirs`) | NixOS-only lookup (`/run/{booted,current}-system/kernel-modules` before `/lib/modules`, plus `MODULE_DIR`); we keep upstream's `/lib/modules` (decided 2026-12-01) |
+
 **Open, awaiting a decision:**
 
 - **ffmpeg 8.1.3** — 26.05 has 8.1.2. `ffmpeg_8` is alive on master, so
