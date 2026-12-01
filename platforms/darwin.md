@@ -47,7 +47,7 @@ No `ncurses` override is needed: `pkgsStatic.ncurses` on darwin already passes `
 
 ### Other forms of the same trap
 
-- `tmux`'s `configure.ac` on darwin passes `-static` globally → libSystem link probe fails. Fall back to non-static tmux with deps' shared libs pruned (`withDepsSharedPruned` helper); runtime closure ends up libSystem-only either way.
+- A `configure.ac` that passes `-static` globally on darwin → libSystem link probe fails. Build it from `pkgsStatic` on the engine instead (tmux does); its deps are static there, and the runtime closure is libSystem-only.
 - The general principle: when an autotools probe complains about libSystem at link time, the package is misinterpreting `--enable-static`. Filter the flag from `configureFlags`.
 
 ## Why not overlays for per-package fixes
