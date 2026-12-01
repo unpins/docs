@@ -33,6 +33,12 @@ Don't run a one-shot script in the consumer flake's `postPatch` to mutate the so
 
 Exception: very short, deterministic substitutions like dropping a single configure-time `-lresolv` probe (tmux's `build` closure does this for darwin). When the change is one `substituteInPlace --replace-fail`, inline is fine.
 
+Also inline, by design — a literal patch cannot express them. Each must fail loudly when its anchor is gone (`--replace-fail`, an `assert`, a `die`, or a count of matches that aborts on 0):
+
+- **The text depends on a Nix value** — a store path, a per-target choice, or a line nixpkgs' own `postPatch` wrote: htop (`libnl` path), util-linux (nixpkgs' mount paths), quickjs (`repl.c` generated on the build host), tar (`${la.lib}`), x264 (the object name differs on darwin), lua (undoes nixpkgs' `LUA_ROOT` edit).
+- **The target is not in the source tree at patch time** — rsvg-convert (cargo's `config.toml`, written in `postUnpack`), python (the installed stdlib), e2fsprogs (the generated `MCONFIG`).
+- **Anchored scripts and edits across many files** — biber and perl (scripts that `die` on a missing anchor), xvnc (Python rewriters that assert), coreutils (`lib/*.c src/*.c`) and php (`find … | xargs sed`): a literal patch would break on every bump and stop catching new call sites without a word.
+
 ## Comment patches with *why*, not *what*
 
 The diff already shows *what*. A leading comment block in the patch should explain the **upstream behavior** that makes the patch necessary, the **target platform** (mingw / darwin / both), and the **failure mode** without it. Example shape:
