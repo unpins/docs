@@ -60,7 +60,7 @@ The smoke test is the floor and runs unconditionally; `doCheck` is the stronger 
 
 ### README must declare
 
-- **Windows variant**: `mingw` or `cosmo`, with a one-sentence reason if `cosmo` (e.g. `tree`: `msvcrt readdir` drops CJK filenames silently — see [platforms/cosmocc.md](platforms/cosmocc.md)).
+- **Windows**: only what the binary does differently there, in user terms. The toolchain (mingw or cosmo) and the reason for it stay in the flake.
 - **Embedded resources**: list anything that's baked into the binary instead of shipped as a sibling data file (terminfo, magic database, zoneinfo, syntax files). If a resource could not be embedded, state which one and why (size, runtime constraint, no upstream support). Man pages are embedded by default (`embedMan`) for every package, so they don't need a per-package mention — verify presence in the "Embedded man present" step below instead.
 - **Disabled features / `--disable-*` flags**: each one with a one-sentence reason (missing on musl, breaks static link, drags in a dynamic dep, etc.).
 - **Platforms excluded** from the matrix (`linuxOnly`, Windows-only, no aarch64-darwin, etc.) with the reason (kernel-only API, infeasible static toolchain, …).

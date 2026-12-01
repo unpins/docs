@@ -112,9 +112,9 @@ The [Releases](https://github.com/unpins/<pkg>/releases) page has standalone bin
   docs/platforms/cosmocc.md); never restate them per package. The same goes
   for the Windows runtime requirement (Windows 10+, UCRT — docs/platforms/
   mingw.md) and for translations (no package ships message catalogs —
-  docs/adding-a-package.md): both are platform facts, not package facts. For
-  the Windows variant, name it (mingw / cosmo) and, if cosmo, give the one-line
-  reason — which POSIX API the package needs that mingw lacks — and stop there.
+  docs/adding-a-package.md): both are platform facts, not package facts. Never
+  name the Windows toolchain (mingw / cosmo): say what the Windows binary does
+  differently, if anything; why it is built that way goes in the flake.
 
   Not included: one bullet, always this label, listing what the full nixpkgs
   package has and this binary does not — sibling programs nixpkgs installs from
@@ -131,6 +131,6 @@ The [Releases](https://github.com/unpins/<pkg>/releases) page has standalone bin
     - **Tests:** <pkg> ships no test suite.
 -->
 
-- <e.g. Windows uses cosmo, not mingw, because <pkg> needs <POSIX API, e.g. termios/fork> that mingw lacks.>
+- <e.g. **Windows:** <what differs there, in user terms; omit when nothing does>.>
 - **Not included:** `<program>` (<reason>); <feature> (<reason>).
 - **Tests:** <one of the three forms above>.
