@@ -118,7 +118,7 @@ Diagnose: `nm -u <lib>.a | grep __imp_`, then map the symbol to its DLL:
 | `InitSecurityInterfaceA` (Schannel SSPI) | `-lsecur32` |
 | `CoCreateInstance`, COM | `-lole32` |
 
-Fix where it's cheapest: append to the lib's `.pc` `Libs.private` (so every consumer gets it), or — for a one-off standalone tool link — append to that link via `NIX_LDFLAGS` (lands after the archive group, so it resolves; see `librist/multicall.nix`). Cases: mbedtls (`-lbcrypt`, threading `-lwinpthread`), libssh (`-lws2_32 -liphlpapi`). See `feedback_mingw_libs_private_winapis`.
+Fix where it's cheapest: append to the lib's `.pc` `Libs.private` (so every consumer gets it), or — for a one-off standalone tool link — append to that link via `NIX_LDFLAGS` (lands after the archive group, so it resolves; see `librist/multicall.nix`). Cases: mbedtls (`-lbcrypt`, threading `-lwinpthread`), libssh and zeromq (`-lws2_32 -liphlpapi`). See `feedback_mingw_libs_private_winapis`.
 
 ### (C) `Requires.private` dropped → "lib >= X not found"
 
@@ -130,8 +130,11 @@ A generalization of item 3 above. A library's public header decorates its API wi
 
 - **Lib ships a `.pc`** → inject `-D<NAME>_STATIC` into its `Cflags` (`postFixup` sed), so consumers compile against the static-decorated declarations. (curl's `-DNGHTTP2_STATICLIB -DCURL_STATICLIB -DPSL_STATIC` are this.)
 - **No `.pc`** → patch the header to default to static linkage under `_WIN32`.
+- **The `.pc` has it, in `Cflags.private`** → pkg-config 0.29 never prints that field, so move it into `Cflags` (libjxl's `JXL_STATIC_DEFINE`).
 
-Confirmed: chromaprint, libssh, twolame; expected for gdbm, libgcrypt, sqlite, libuv, nghttp2. See `feedback_mingw_dllimport_static_pattern`.
+`lib.withPcCflags "-D<NAME>_STATIC" <pc>` does the first variant idempotently.
+
+Confirmed: chromaprint, libssh, twolame, kvazaar, libmodplug, OpenColorIO, zeromq, libjxl; expected for gdbm, libgcrypt, sqlite, libuv, nghttp2. See `feedback_mingw_dllimport_static_pattern`.
 
 ## Rust → mingw single binary
 
