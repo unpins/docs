@@ -206,7 +206,7 @@ because the monthly re-pin does not move any of them:
 | `fastfetch/flake.nix` `nixpkgs-recent` | `nixos-unstable`, locked 2026-05-21 | ships a glibc-dynamic helper; documented reason, stale pin |
 | `fastfetch` `graphicsgd-src`, `polyfill-glibc-src` | 2026-01-27, 2024-10-30 | |
 | `unpin`, `cfonts` `rust-overlay` | Rust toolchain | outside nixpkgs by nature |
-| `quickjs-ng` | `fetchTarball` of upstream | |
+| `quickjs-ng` | `fetchTarball` of upstream | 0.15.1, ahead of nixpkgs' 0.14.0 and already released; stays until the channel passes it (decided 2026-12-01) |
 | `procps-ng/portable.nix` | own `fetchurl`, 4.0.6 | |
 | `biber/windows.nix` `Win32-Unicode-0.38` | | |
 | `perl/windows.nix` `BUILD_ZLIB = True` | Compress::Raw::Zlib's bundled `zlib-src` (zlib 1.3.2 in 2.222) instead of nixpkgs' zlib | nixpkgs' zlib for mingw links `perl.exe` against `zlib1.dll`; follows the CPAN module, not the re-pin |
