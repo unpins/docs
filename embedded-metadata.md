@@ -16,6 +16,11 @@ directory (locator + index), per-entry CRC (integrity), and per-entry compressio
 for free, with real tooling (`unzip -l <binary>`) for listing. No invented
 framing.
 
+**Linux is moving to a second container.** A Linux binary can instead carry a
+squashfs image located by a fixed footer at the end of the file (§8). unpin
+reads both; the rest of this document describes the ZIP, which every other
+target keeps.
+
 **No marker, no sentinel.** Earlier drafts wrapped the payload in a `0xff`
 sentinel. That is gone. The ZIP is located by its native end-of-central-
 directory record; our data is identified by the `unpin/` entry-name namespace.
@@ -209,6 +214,13 @@ reader** and do not rely on any container marker:
    ever compromised; ordinary footguns (`git`, `cargo`, a shell) are left to the
    owner gate rather than bloating the list.
 
+4. **A catalog binary must carry metadata.** Every catalog binary is built
+   with a container, so a catalog download in which no binary carries
+   `unpin/*` is refused as damaged or foreign — checked in the `.part` staging
+   dir, before the version is published, so neither `install` nor `run` keeps
+   or starts it (`require_catalog_meta` in `unpin/src/install/pipeline.rs`).
+   Helper verbs (`unpins/unpin-*`) and other owners are exempt.
+
 A content marker / "exactly one block" rule would add nothing against either
 threat (a foreign binary is gated out by owner; a compromised CI would forge any
 marker), so it is omitted. The one cheap guard kept: if **two distinct ZIPs** in
@@ -328,3 +340,55 @@ in-process through the vendored, render-only `mandoc-sys` crate (linked, no
 - Caps (reader-enforced): see §6 — max entries, per-entry size, total `unpin/*`
   bytes, and a max file size to scan, so a crafted ZIP can't drive unbounded
   allocation.
+
+---
+
+## 8. The squashfs container (Linux)
+
+On Linux the container can be a squashfs image appended to the binary instead
+of a ZIP. The same image is the package's runtime tree, read in place by the
+filesystem layer in its libc, and carries the `unpin/` entries next to it:
+
+```
+[program][squashfs v4 image][footer, 64 bytes]
+
+image root:  unpin/aliases  unpin/man/…  __unpins_<name>__/…
+
+footer (little-endian):
+   0  u64       image offset in the file
+   8  u64       image size
+  16  [u8; 32]  build-id (left-aligned)
+  48  u8        build-id length (≤ 32)
+  49  [u8; 3]   zero
+  52  u32       version = 1
+  56  b"UNPINSQF"
+```
+
+- **Located by the footer, not by a scan.** The last 64 bytes end in
+  `UNPINSQF`; the image must end exactly where the footer starts
+  (`offset + size == file length − 64`). A file without the magic is not this
+  format and falls back to the ZIP scan (§2).
+- **The footer is authoritative.** With the magic present, no ZIP in the
+  binary is read, and a footer or image unpin cannot trust — another version,
+  a nonzero reserved byte, an image that doesn't end at the footer, a damaged
+  superblock — is an **error**, never "no metadata". An image with no
+  `unpin/` directory reads as `None`.
+- **Image format.** squashfs 4.0, zstd-compressed (any block size from 4 KiB
+  to 1 MiB). The entries are the ones §3 defines, as files and symlinks; a
+  `.so` man redirect may be a real symlink. There is no `.unpin/zdict`:
+  squashfs compresses whole blocks, which already captures what the dictionary
+  bought.
+- **What is read.** Only the superblock, the directory and inode metadata on
+  the path to `unpin/`, and the data blocks of the files under it — never the
+  runtime tree beside it, so a 70 MB image costs a few blocks. `unpin man`
+  decodes `unpin/aliases` and the first block of each man page.
+- **Caps** (on top of §6's): 65 536 entries per directory, nesting depth 32,
+  symlink targets ≤ 4 KiB, a directory reached twice (a loop) refused, and
+  256 MiB decoded per image, charged once per block — metadata, fragments,
+  data and sparse blocks alike — so a few KB of zstd can't expand into
+  gigabytes.
+- **Reader:** `unpin/src/sqfs.rs`, a hand-written squashfs reader on `ruzstd`
+  — no new runtime dependency. Its tests build fixtures with `backhand`, an
+  independent writer.
+- **Producer:** nix-lib (pending). `unpin` reads the format before any catalog
+  package ships it, the same rollout order as §7's compression change.
