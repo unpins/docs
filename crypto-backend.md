@@ -101,6 +101,20 @@ passes), and its crypto dependencies follow it:
 The native engine scopes get `retargetOpenssl` from nix-lib; the mingw
 scope does not, so `ffmpeg`'s `windowsBuild` applies it with `C:/ssl`.
 
+## Exception: git's curl uses GnuTLS
+
+git is GPL-2.0-only and cannot link OpenSSL 3 (Apache-2.0), so its curl is
+on GnuTLS, as Debian's is (`libcurl3-gnutls`), built with
+`--enable-ca-native` and no compiled CA path (`git/flake.nix`,
+`curlGnutls`). nix-lib's GnuTLS
+(`native-overlay/gnutls.nix`, `gnutls-ca/`) replaces
+`gnutls_x509_trust_list_add_system_trust` with the same trust OpenSSL gets
+from `retargetOpenssl`: the first host bundle, else hashed host dirs, else
+the embedded Mozilla roots, plus the hashed files of `SSL_CERT_DIR` or
+`/etc/ssl/certs`; the path lists are read from `openssl-ca/ca_fallback.h` at
+eval time, so the two cannot drift. It drops `unbound` (DANE), which would
+bring OpenSSL back, and the macOS Keychain branch. Windows keeps Schannel.
+
 ## Exception: rtmpdump keeps OpenSSL
 
 `rtmpdump` only offers OpenSSL / GnuTLS / PolarSSL backends — PolarSSL is
