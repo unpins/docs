@@ -240,6 +240,12 @@ list instead of replacing it.
 |---|---|---|
 | `kmod/flake.nix` | `module-dir.patch` (+ `--with-modulesdirs`) | NixOS-only lookup (`/run/{booted,current}-system/kernel-modules` before `/lib/modules`, plus `MODULE_DIR`); we keep upstream's `/lib/modules` (decided 2026-12-01) |
 
+**Upstream fix carried ahead of nixpkgs** (a patch on top of nixpkgs' recipe):
+
+| Site | Patch | Why | Closes when |
+|---|---|---|---|
+| `nix-lib/ffmpeg.nix` (`hwaccel`) | `ffmpeg-vulkan-encode-no-queue.patch` = FFmpeg `bcbbfb7` (master, 2026-11-07) | `h264_vulkan`/`hevc_vulkan` segfault in `avcodec_open2()` on a device with no encode queue (any GPU without a hardware encoder, lavapipe); nixpkgs' 8.1.3 crashes the same way. Decided 2026-12-04 | an FFmpeg release with it reaches the channel |
+
 **Open, awaiting a decision:**
 
 - **ffmpeg 8.1.3** — 26.05 has 8.1.2. `ffmpeg_8` is alive on master, so
